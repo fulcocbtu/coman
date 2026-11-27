@@ -71,6 +71,58 @@
             };
         })();
     </script>
+ 
+    <div id="avisosBar" style="display:none; position:fixed; left:10px; right:10px; top:12px; z-index:11; background:#111; color:#fff; border:1px solid #FACC15; border-radius:12px; padding:10px 12px; font-family:Arial, sans-serif; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.5); align-items:center; gap:10px; max-width:560px; margin:0 auto;">
+        <span style="font-size:26px;">🔔</span>
+        <div style="flex:1; line-height:1.35;"><b>Receber os avisos no celular?</b><br><span style="color:#ccc; font-size:12px;">Pedidos de permuta, seu sábado e mudanças na escala.</span></div>
+        <button id="avisosBtn" style="background:#FACC15; color:#111; border:none; border-radius:8px; padding:9px 14px; font-weight:bold; font-size:14px; cursor:pointer;">Ativar</button>
+        <button id="avisosFechar" aria-label="Fechar" style="background:transparent; color:#aaa; border:none; font-size:22px; cursor:pointer; padding:0 4px;">×</button>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+    <script>
+        // Notificações: o COMAN (dentro da moldura) avisa quando alguém entrou; aqui pedimos licença ao celular,
+        // pegamos o "endereço" do aparelho no Firebase e devolvemos para o COMAN guardar no servidor.
+        (function () {
+            var FB = {
+                apiKey: "AIzaSyB8GGfwHlK78iPb0UxOQ0JAniEQzVnXjkI",
+                authDomain: "coman-fulcotec.firebaseapp.com",
+                projectId: "coman-fulcotec",
+                storageBucket: "coman-fulcotec.firebasestorage.app",
+                messagingSenderId: "578086072724",
+                appId: "1:578086072724:web:56a4693cc1f796d305df81"
+            };
+            var VAPID = 'BNleDbXlXUZG7QZ8yu_mvGJwMrpETokum4fhJA3wQCT_tOGEjJxRaxvRldyJyzt9r-noEMoTnihAbmChTUIufvo';
+            var coman = null, bar = document.getElementById('avisosBar');
+            function suporta() { return 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window && window.firebase; }
+            function enviarToken() {
+                if (!coman || !suporta() || Notification.permission !== 'granted') return;
+                navigator.serviceWorker.ready.then(function (reg) {
+                    if (!firebase.apps.length) firebase.initializeApp(FB);
+                    return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+                }).then(function (t) { if (t) coman.postMessage({ tipo: 'coman-fcm', token: t }, '*'); })
+                  .catch(function (e) { console.warn('Avisos:', e); });
+            }
+            window.addEventListener('message', function (ev) {
+                var host = ''; try { host = new URL(ev.origin).hostname; } catch (e) {}
+                if (!/\.googleusercontent\.com$/.test(host) || !ev.data || ev.data.tipo !== 'coman-logado') return;
+                coman = ev.source;
+                if (!suporta()) return;
+                if (Notification.permission === 'granted') { enviarToken(); return; }
+                if (Notification.permission !== 'default') return;
+                try { if (Date.now() - Number(localStorage.getItem('avisos_fechado_em') || 0) < 3 * 864e5) return; } catch (e) {}
+                bar.style.display = 'flex';
+            });
+            document.getElementById('avisosBtn').onclick = function () {
+                bar.style.display = 'none';
+                Notification.requestPermission().then(function (p) { if (p === 'granted') enviarToken(); });
+            };
+            document.getElementById('avisosFechar').onclick = function () {
+                bar.style.display = 'none';
+                try { localStorage.setItem('avisos_fechado_em', String(Date.now())); } catch (e) {}
+            };
+        })();
+    </script>
 </body>
 </html>
  
