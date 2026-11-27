@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>COMAN</title>
+    <meta name="theme-color" content="#1A1A1A">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="coman-192.png">
+    <link rel="apple-touch-icon" href="coman-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="COMAN">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <style>
+        html, body { margin: 0; height: 100%; background: #1A1A1A; overflow: hidden; }
+        iframe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        #carregando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #FACC15; font-family: Arial, sans-serif; font-weight: bold; }
+        #carregando img { width: 96px; height: 96px; border-radius: 22px; }
+    </style>
+</head>
+<body>
+    <div id="carregando"><img src="coman-192.png" alt=""><span>Abrindo o COMAN...</span></div>
+    <iframe id="app" title="COMAN" allow="camera; clipboard-read; clipboard-write; fullscreen"></iframe>
+    <script>
+        // Link do COMAN (Google Apps Script)
+        var APP = 'https://script.google.com/macros/s/AKfycbxJbgA7pK6_bZKOsRY3WIgMTc38UIE3jJ4wJBcK6Ne9DPISFZCcFkkmzYqu8phJWGgq/exec';
+        var f = document.getElementById('app');
+        f.onload = function () { document.getElementById('carregando').style.display = 'none'; };
+        f.src = APP + '?page=coman&volta=' + encodeURIComponent(location.origin + location.pathname);
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    </script>
+</body>
+</html>
