@@ -30,5 +30,47 @@
         f.src = APP + '?page=coman&volta=' + encodeURIComponent(location.origin + location.pathname);
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     </script>
+    <div id="instalar" style="display:none; position:fixed; left:10px; right:10px; bottom:12px; z-index:10; background:#111; color:#fff; border:1px solid #FACC15; border-radius:12px; padding:10px 12px; font-family:Arial, sans-serif; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.5); align-items:center; gap:10px; max-width:560px; margin:0 auto;">
+        <img src="coman-192.png" alt="" style="width:36px; height:36px; border-radius:8px; flex:0 0 auto;">
+        <div id="instalarTxt" style="flex:1; line-height:1.35;"></div>
+        <button id="instalarBtn" style="display:none; background:#FACC15; color:#111; border:none; border-radius:8px; padding:9px 14px; font-weight:bold; font-size:14px; cursor:pointer;">Instalar</button>
+        <button id="instalarFechar" aria-label="Fechar" style="background:transparent; color:#aaa; border:none; font-size:22px; cursor:pointer; padding:0 4px;">×</button>
+    </div>
+    <script>
+        // Barra "Instalar": no Android/PC (Chrome e Edge) instala com 1 toque; no iPhone mostra onde tocar (a Apple não permite instalar por botão)
+        (function () {
+            var NOME = 'COMAN';
+            var instalado = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (instalado) return;
+            try { var f = Number(localStorage.getItem('instalar_fechado_em') || 0); if (Date.now() - f < 7 * 864e5) return; } catch (e) {}
+            var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+            var bar = document.getElementById('instalar'), txt = document.getElementById('instalarTxt'), btn = document.getElementById('instalarBtn'), pedido = null;
+            function mostrar() { bar.style.display = 'flex'; }
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault(); pedido = e;
+                txt.innerHTML = '<b>Instale o ' + NOME + '</b><br><span style="color:#ccc; font-size:12px;">Ícone na tela, abre em tela cheia.</span>';
+                btn.style.display = 'block'; mostrar();
+            });
+            btn.onclick = function () {
+                if (!pedido) return;
+                pedido.prompt();
+                pedido.userChoice.then(function () { pedido = null; bar.style.display = 'none'; });
+            };
+            window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+            if (ios) setTimeout(function () {
+                var chrome = /CriOS/.test(ua);
+                txt.innerHTML = '<b>Instale o ' + NOME + ':</b> toque em <b>Compartilhar</b> ' +
+                    '<span style="display:inline-block; border:1px solid #fff; border-radius:3px; padding:0 4px;">⬆</span> ' +
+                    (chrome ? '(em cima, na barra de endereço)' : '(embaixo, no meio da tela)') +
+                    ' e depois em <b>Adicionar à Tela de Início</b>.';
+                mostrar();
+            }, 1500);
+            document.getElementById('instalarFechar').onclick = function () {
+                bar.style.display = 'none';
+                try { localStorage.setItem('instalar_fechado_em', String(Date.now())); } catch (e) {}
+            };
+        })();
+    </script>
 </body>
 </html>
+ 
