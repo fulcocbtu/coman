@@ -37,32 +37,55 @@
         <button id="instalarFechar" aria-label="Fechar" style="background:transparent; color:#aaa; border:none; font-size:22px; cursor:pointer; padding:0 4px;">×</button>
     </div>
     <script>
-        // Barra "Instalar": no Android/PC (Chrome e Edge) instala com 1 toque; no iPhone mostra onde tocar (a Apple não permite instalar por botão)
+        // Barra "Instalar" (versão 2):
+        //  - Android no Chrome/Edge/Samsung: botão "Instalar" de 1 toque (a janelinha do próprio celular confirma)
+        //  - Android aberto por dentro do WhatsApp/Instagram/Facebook (ou o botão não liberou): botão "Abrir no Chrome"
+        //  - iPhone: passo a passo do Safari (a Apple não permite botão de instalar)
         (function () {
             var NOME = 'COMAN';
             var instalado = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
             if (instalado) return;
-            try { var f = Number(localStorage.getItem('instalar_fechado_em') || 0); if (Date.now() - f < 7 * 864e5) return; } catch (e) {}
-            var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+            try { var f = Number(localStorage.getItem('instalar_fechado_em') || 0); if (Date.now() - f < 864e5) return; } catch (e) {}
+            var ua = navigator.userAgent;
+            var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+            var android = /Android/i.test(ua);
+            var dentroDeApp = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Telegram|; wv\)/i.test(ua);
             var bar = document.getElementById('instalar'), txt = document.getElementById('instalarTxt'), btn = document.getElementById('instalarBtn'), pedido = null;
             function mostrar() { bar.style.display = 'flex'; }
+            function linkChrome() {
+                return 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+            }
+            function modoAbrirNoChrome() {
+                if (pedido) return;
+                txt.innerHTML = '<b>Para instalar o ' + NOME + ', abra no Chrome.</b><br><span style="color:#ccc; font-size:12px;">' +
+                    (dentroDeApp ? 'Você abriu pelo WhatsApp. ' : '') +
+                    'Toque em <b>Abrir no Chrome</b>. Se não abrir, toque nos <b>⋮</b> (três pontinhos) e escolha <b>Abrir no Chrome</b> ou <b>Instalar app</b>.</span>';
+                btn.textContent = 'Abrir no Chrome';
+                btn.onclick = function () { location.href = linkChrome(); };
+                btn.style.display = 'block'; mostrar();
+            }
             window.addEventListener('beforeinstallprompt', function (e) {
                 e.preventDefault(); pedido = e;
-                txt.innerHTML = '<b>Instale o ' + NOME + '</b><br><span style="color:#ccc; font-size:12px;">Ícone na tela, abre em tela cheia.</span>';
+                txt.innerHTML = '<b>Instale o ' + NOME + '</b><br><span style="color:#ccc; font-size:12px;">Ícone na tela inicial, abre em tela cheia.</span>';
+                btn.textContent = 'Instalar';
+                btn.onclick = function () {
+                    if (!pedido) return;
+                    pedido.prompt();
+                    pedido.userChoice.then(function () { pedido = null; bar.style.display = 'none'; });
+                };
                 btn.style.display = 'block'; mostrar();
             });
-            btn.onclick = function () {
-                if (!pedido) return;
-                pedido.prompt();
-                pedido.userChoice.then(function () { pedido = null; bar.style.display = 'none'; });
-            };
             window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+            if (android) {
+                if (dentroDeApp) setTimeout(modoAbrirNoChrome, 800);
+                else setTimeout(modoAbrirNoChrome, 5000);   // o Chrome não liberou o botão em 5 s
+            }
             if (ios) setTimeout(function () {
                 var chrome = /CriOS/.test(ua);
-                txt.innerHTML = '<b>Instale o ' + NOME + ':</b> toque em <b>Compartilhar</b> ' +
-                    '<span style="display:inline-block; border:1px solid #fff; border-radius:3px; padding:0 4px;">⬆</span> ' +
-                    (chrome ? '(em cima, na barra de endereço)' : '(embaixo, no meio da tela)') +
-                    ' e depois em <b>Adicionar à Tela de Início</b>.';
+                txt.innerHTML = '<b>Instale o ' + NOME + ':</b> ' +
+                    (dentroDeApp || chrome ? 'primeiro abra no <b>Safari</b> (toque no ícone da bússola ou em <b>Abrir no Safari</b>). Depois, ' : '') +
+                    'toque em <b>Compartilhar</b> <span style="display:inline-block; border:1px solid #fff; border-radius:3px; padding:0 4px;">⬆</span> ' +
+                    '(embaixo, no meio da tela) e em <b>Adicionar à Tela de Início</b>.';
                 mostrar();
             }, 1500);
             document.getElementById('instalarFechar').onclick = function () {
